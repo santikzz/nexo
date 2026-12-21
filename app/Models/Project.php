@@ -10,12 +10,15 @@ use App\Models\Concerns\HasMediaAssets;
 use App\Support\NavCache;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Project extends Model
@@ -68,6 +71,8 @@ class Project extends Model
                 self::forgetAccess($userId);
             }
             $project->deleteAllMedia();
+            // publications go with the project by cascade, their files do not
+            Storage::disk(mediaDisk())->deleteDirectory(SocialPublication::mediaDirFor($project));
         });
     }
 
@@ -113,6 +118,36 @@ class Project extends Model
     public function goals(): HasMany
     {
         return $this->hasMany(Goal::class);
+    }
+
+    public function brandProfile(): HasOne
+    {
+        return $this->hasOne(BrandProfile::class);
+    }
+
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
+    public function socialPublications(): HasMany
+    {
+        return $this->hasMany(SocialPublication::class);
+    }
+
+    // members who approve publications but are not part of the team (the clients)
+    public function marketingClients(): Collection
+    {
+        return $this->clientsOutside(ProjectPermission::MarketingManage, ProjectPermission::MarketingApprove);
+    }
+
+    // members outside the team of an area: they cannot manage it (and hold $needs when given)
+    public function clientsOutside(ProjectPermission $manage, ?ProjectPermission $needs = null): Collection
+    {
+        return $this->users()->get()->filter(
+            fn (User $user) => ! $this->allows($user, $manage)
+                && ($needs === null || $this->allows($user, $needs))
+        )->values();
     }
 
     public function documents(): HasMany

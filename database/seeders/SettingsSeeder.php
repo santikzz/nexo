@@ -22,8 +22,8 @@ class SettingsSeeder extends Seeder
         ];
 
         foreach ($defaultSettings as $setting) {
-            Settings::create([
-                'key' => $setting['key'],
+            // an existing setting keeps the value the admin saved
+            Settings::firstOrCreate(['key' => $setting['key']], [
                 'value' => $setting['value'],
                 'type' => $setting['type'],
             ]);

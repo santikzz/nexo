@@ -3,11 +3,13 @@
 use App\Enums\TaskStatus;
 use App\Jobs\ArchiveCompletedTasks;
 use App\Jobs\CreateRecurringTasks;
+use App\Mail\NoticeEmail;
 use App\Models\Project;
 use App\Models\Settings;
 use App\Models\Tag;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -760,4 +762,38 @@ test('the archive job is disabled when the threshold is zero', function () {
     (new ArchiveCompletedTasks)->handle();
 
     expect($task->fresh()->is_archived)->toBeFalse();
+});
+
+// ---------------------------------------------------------------------------
+// notify client
+// ---------------------------------------------------------------------------
+
+test('the team emails the project clients about finished tasks', function () {
+    Mail::fake();
+
+    $this->actingAs($this->member)
+        ->post("/dashboard/projects/{$this->projectA->uuid}/tasks/notify-clients", ['message' => 'Ya está subida la tarea'])
+        ->assertSessionHas('success', 'tasks.client_notified');
+
+    Mail::assertQueued(NoticeEmail::class, 1);
+    Mail::assertQueued(NoticeEmail::class, fn (NoticeEmail $mail) => $mail->hasTo($this->guest->email)
+        && $mail->body === 'Ya está subida la tarea');
+
+    $this->actingAs($this->member)
+        ->get("/dashboard/projects/{$this->projectA->uuid}/tasks")
+        ->assertInertia(fn ($page) => $page->where('clients', [['id' => $this->guest->id, 'name' => $this->guest->name]]));
+});
+
+test('notifying clients about tasks needs a message, a client and the manage permission', function () {
+    Mail::fake();
+    $url = "/dashboard/projects/{$this->projectA->uuid}/tasks/notify-clients";
+
+    $this->actingAs($this->member)->post($url, ['message' => ''])->assertSessionHasErrors('message');
+    $this->actingAs($this->guest)->post($url, ['message' => 'hola'])->assertForbidden();
+    $this->actingAs($this->member)->post("/dashboard/projects/{$this->projectB->uuid}/tasks/notify-clients", ['message' => 'hola'])->assertForbidden();
+
+    $this->projectA->users()->detach($this->guest->id);
+    $this->actingAs($this->member)->post($url, ['message' => 'hola'])->assertSessionHas('error', 'tasks.client_none');
+
+    Mail::assertNothingQueued();
 });

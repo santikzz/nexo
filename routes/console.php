@@ -4,6 +4,9 @@ use App\Jobs\ArchiveCompletedTasks;
 use App\Jobs\Calendar\SyncAllGoogleCalendars;
 use App\Jobs\CreateRecurringTasks;
 use App\Jobs\GenerateMonthlySnapshots;
+use App\Jobs\Marketing\PublishDueSocialPublications;
+use App\Jobs\Marketing\SyncAllSocialAccounts;
+use App\Jobs\Marketing\WarnExpiringLinkedInAccounts;
 use App\Jobs\PurgeTrashedDocuments;
 use App\Jobs\SendCalendarReminders;
 use Illuminate\Support\Facades\Schedule;
@@ -25,6 +28,15 @@ Schedule::job(new SendCalendarReminders)->everyMinute();
 
 // pull google calendar changes for every connected user (incremental sync)
 Schedule::job(new SyncAllGoogleCalendars)->everyFiveMinutes();
+
+// store yesterday's instagram/facebook metrics of every project account
+Schedule::job(new SyncAllSocialAccounts)->dailyAt('06:00');
+
+// publish the social publications whose scheduled time has come
+Schedule::job(new PublishDueSocialPublications)->everyMinute();
+
+// warn a week before a linkedin profile's access runs out
+Schedule::job(new WarnExpiringLinkedInAccounts)->dailyAt('09:00');
 
 // delete api tokens that expired more than a day ago
 Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('04:00');

@@ -11,7 +11,7 @@ import SettingsLayout, { settingsBreadcrumb } from '@/layouts/settings/layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 
 // mirrors App\Notifications\BaseNotification::KINDS
-const KINDS = ['tasks', 'issues', 'issue_comments', 'calendar'] as const;
+const KINDS = ['tasks', 'issues', 'issue_comments', 'calendar', 'marketing'] as const;
 
 // null when the organization has no telegram bot
 type TelegramState = { bot: string; connected: boolean } | null;
