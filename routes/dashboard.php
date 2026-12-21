@@ -5,10 +5,12 @@ use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CalendarEventController;
+use App\Http\Controllers\ClientFormController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentTrashController;
 use App\Http\Controllers\FolderController;
+use App\Http\Controllers\FormTemplateController;
 use App\Http\Controllers\GlobalDocumentController;
 use App\Http\Controllers\GlobalInvoiceController;
 use App\Http\Controllers\GlobalIssueController;
@@ -382,6 +384,25 @@ Route::prefix('dashboard')->middleware(['auth', 'verified'])->group(function () 
         Route::delete('todo/completed', [TodoController::class, 'destroyCompleted'])->name('todo.completed.destroy');
         Route::put('todo/{todo}', [TodoController::class, 'update'])->name('todo.update');
         Route::delete('todo/{todo}', [TodoController::class, 'destroy'])->name('todo.destroy');
+    });
+
+    // forms sent to clients and the templates behind them. templates are declared
+    // before {form}. the client's side lives in routes/web.php (f/{token}).
+    Route::middleware('can:forms.use')->group(function () {
+        Route::get('projects/{project}/forms', [ClientFormController::class, 'projectIndex'])->name('projects.forms.index');
+        Route::get('forms', [ClientFormController::class, 'index'])->name('forms.index');
+        Route::post('forms', [ClientFormController::class, 'store'])->name('forms.store');
+        Route::get('forms/templates/create', [FormTemplateController::class, 'create'])->name('forms.templates.create');
+        Route::post('forms/templates', [FormTemplateController::class, 'store'])->name('forms.templates.store');
+        Route::get('forms/templates/{template}/edit', [FormTemplateController::class, 'edit'])->name('forms.templates.edit');
+        Route::put('forms/templates/{template}', [FormTemplateController::class, 'update'])->name('forms.templates.update');
+        Route::post('forms/templates/{template}/duplicate', [FormTemplateController::class, 'duplicate'])->name('forms.templates.duplicate');
+        Route::delete('forms/templates/{template}', [FormTemplateController::class, 'destroy'])->name('forms.templates.destroy');
+        Route::get('forms/{form}', [ClientFormController::class, 'show'])->name('forms.show');
+        Route::put('forms/{form}', [ClientFormController::class, 'update'])->name('forms.update');
+        Route::delete('forms/{form}', [ClientFormController::class, 'destroy'])->name('forms.destroy');
+        Route::post('forms/{form}/send', [ClientFormController::class, 'send'])->middleware('throttle:10,1')->name('forms.send');
+        Route::get('forms/{form}/files/{file}', [ClientFormController::class, 'download'])->name('forms.files.download');
     });
 
     // prompt templates (personal; markdown body with {{variable}} placeholders filled

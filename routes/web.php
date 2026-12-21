@@ -4,6 +4,7 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\GoogleCalendarController;
 use App\Http\Controllers\LinkedInConnectionController;
 use App\Http\Controllers\MetaConnectionController;
+use App\Http\Controllers\PublicFormController;
 use App\Http\Controllers\TelegramWebhookController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -28,6 +29,15 @@ Route::get('auth/linkedin/callback', [LinkedInConnectionController::class, 'call
 
 // public document share: read-only, no auth. gated by the document's is_public flag.
 Route::get('share/{document}', [DocumentController::class, 'publicShow'])->name('documents.public');
+
+// forms clients fill in: no auth, the token is the key. throttled per form.
+Route::middleware('throttle:client-form')->group(function () {
+    Route::get('f/{token}', [PublicFormController::class, 'show'])->name('forms.public');
+    Route::put('f/{token}', [PublicFormController::class, 'save'])->name('forms.public.save');
+    Route::post('f/{token}/submit', [PublicFormController::class, 'submit'])->name('forms.public.submit');
+    Route::post('f/{token}/files', [PublicFormController::class, 'upload'])->name('forms.public.files.store');
+    Route::delete('f/{token}/files/{file}', [PublicFormController::class, 'deleteFile'])->name('forms.public.files.destroy');
+});
 
 // public, no auth: telegram calls the bot's webhook. the controller checks the secret
 // header that telegram sends. no csrf token (bootstrap/app.php)

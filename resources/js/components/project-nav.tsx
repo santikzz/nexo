@@ -13,7 +13,7 @@ const PROJECT_PATH = /^\/dashboard\/projects\/([^/]+)/;
 
 // the sections of a project the viewer may open, in tab order. the sidebar links
 // a project to the first one, so staff land on tasks and clients on issues.
-export function projectTabs(project: NavProject, canInvoice: boolean): ProjectTab[] {
+export function projectTabs(project: NavProject, canInvoice: boolean, canUseForms = false): ProjectTab[] {
     const base = `/dashboard/projects/${project.uuid}`;
     const can = (permission: string) => project.permissions?.includes(permission) ?? false;
 
@@ -23,6 +23,7 @@ export function projectTabs(project: NavProject, canInvoice: boolean): ProjectTa
         ...(can('issues.view') ? [{ title: t('dashboard:issues'), href: `${base}/issues`, count: project.openIssues }] : []),
         ...(can('documents.view') ? [{ title: t('dashboard:documents'), href: `${base}/documents` }] : []),
         ...(can('marketing.view') || can('marketing.approve') ? [{ title: t('dashboard:marketing'), href: `${base}/marketing` }] : []),
+        ...(canUseForms ? [{ title: t('dashboard:forms'), href: `${base}/forms` }] : []),
         ...(canInvoice ? [{ title: t('dashboard:invoices'), href: `${base}/invoices` }] : []),
         { title: t('projects:details_tab'), href: base },
     ];
@@ -48,6 +49,7 @@ export function ProjectNav() {
     }
 
     const canInvoice = hasPermission(props.auth.user, 'admin.invoices');
+    const canUseForms = hasPermission(props.auth.user, 'forms.use');
     const base = `/dashboard/projects/${project.uuid}`;
 
     return (
@@ -57,7 +59,7 @@ export function ProjectNav() {
                 <p className="truncate text-xl font-semibold tracking-tight">{project.name}</p>
             </div>
             <nav aria-label={t('projects:sections')} className="flex gap-5 overflow-x-auto">
-                {projectTabs(project, canInvoice).map((tab) => {
+                {projectTabs(project, canInvoice, canUseForms).map((tab) => {
                     const active = isTabActive(path, tab.href, base);
                     return (
                         <Link

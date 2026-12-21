@@ -4,6 +4,7 @@ import type { SharedData, SidebarPreference, User } from '@/types';
 import { router, usePage } from '@inertiajs/react';
 import {
     CalendarDays,
+    ClipboardList,
     Clock,
     FileText,
     LayoutGrid,
@@ -36,6 +37,7 @@ export const WORK_DESTINATIONS: Destination[] = [
     { key: 'documents', label: 'dashboard:documents', href: '/dashboard/documents', icon: FileText, group: 'work', permission: 'documents.use', pinned: true },
     { key: 'calendar', label: 'dashboard:calendar', href: '/dashboard/calendar', icon: CalendarDays, group: 'work', permission: 'calendar.use', pinned: true },
     { key: 'prompts', label: 'dashboard:prompts', href: '/dashboard/prompts', icon: Sparkles, group: 'work', permission: 'prompts.use', pinned: true },
+    { key: 'forms', label: 'dashboard:forms', href: '/dashboard/forms', icon: ClipboardList, group: 'work', permission: 'forms.use', pinned: true },
     { key: 'vault', label: 'dashboard:vault', href: '/dashboard/vault', icon: Vault, group: 'work', permission: 'vault.use', pinned: true },
     { key: 'timesheet', label: 'timesheet:my_hours', href: '/dashboard/timesheet', icon: Clock, group: 'work', permission: 'timesheet.view' },
     { key: 'todo', label: 'dashboard:todo', href: '/dashboard/todo', icon: ListTodo, group: 'work', permission: 'todo.use' },
