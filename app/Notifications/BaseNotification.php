@@ -20,7 +20,7 @@ abstract class BaseNotification extends Notification implements ShouldQueue
     // the kinds of notification a person can mute in Settings → Notifications
     // (users.preferences.muted_notifications) or send to telegram
     // (users.preferences.telegram_notifications). system notices have no kind.
-    public const KINDS = ['tasks', 'issues', 'issue_comments', 'calendar'];
+    public const KINDS = ['tasks', 'issues', 'issue_comments', 'calendar', 'marketing'];
 
     // frontend component slug, mapped in resources/js/components/notifications/registry.ts
     abstract public function component(): string;

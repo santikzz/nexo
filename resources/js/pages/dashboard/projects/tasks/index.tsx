@@ -1,9 +1,11 @@
 import { Deferred, Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { CalendarDays, Columns3, KanbanSquare, List, Plus, Repeat, Trash2 } from 'lucide-react';
+import { BellRing, CalendarDays, Columns3, KanbanSquare, List, Plus, Repeat, Trash2 } from 'lucide-react';
 
 import { AdminLayout } from '@/components/admin/admin-layout';
+import type { ProjectClient } from '@/components/notify-client-dialog';
 import { BulkDeleteDialog } from '@/components/tasks/bulk-delete-dialog';
+import { NotifyTasksDialog } from '@/components/tasks/notify-tasks-dialog';
 import { RecurringTaskDialog } from '@/components/tasks/recurring-task-dialog';
 import { RecurringTaskTable } from '@/components/tasks/recurring-task-table';
 import { TaskCalendarView } from '@/components/tasks/task-calendar-view';
@@ -30,6 +32,7 @@ interface Props {
     showArchived: boolean;
     canManage: boolean;
     canEditColumns: boolean;
+    clients: ProjectClient[];
 }
 
 export default function TasksIndex({
@@ -43,6 +46,7 @@ export default function TasksIndex({
     showArchived,
     canManage,
     canEditColumns,
+    clients,
 }: Props) {
 
     const [view, setView] = useState<'board' | 'table' | 'calendar' | 'recurring'>('board');
@@ -56,6 +60,7 @@ export default function TasksIndex({
     const [recurringTask, setRecurringTask] = useState<Task | null>(null);
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [bulkOpen, setBulkOpen] = useState(false);
+    const [notifying, setNotifying] = useState(false);
 
     // selection is per-view: the table and recurring tabs list different task sets
     const visibleTasks = view === 'recurring' ? recurringTasks : tasks;
@@ -178,6 +183,12 @@ export default function TasksIndex({
                         {t('dashboard:tasks')} <span className="text-muted-foreground font-normal">/ {project.name}</span>
                     </h1>
                     <div className="flex items-center gap-2">
+                        {canManage && (
+                            <Button variant="outline" size="sm" onClick={() => setNotifying(true)}>
+                                <BellRing className="size-4" />
+                                {t('common:notify_client')}
+                            </Button>
+                        )}
 
                         {selected.size > 0 && (
                             <Button variant="destructive" size="sm" onClick={() => setBulkOpen(true)}>
@@ -306,6 +317,8 @@ export default function TasksIndex({
                 onDelete={() => bulkAction('bulk-delete')}
                 onArchive={() => bulkAction('bulk-archive')}
             />
+
+            {notifying && <NotifyTasksDialog onOpenChange={setNotifying} projectUuid={project.uuid} tasks={tasks} clients={clients} />}
         </AdminLayout>
     );
 }

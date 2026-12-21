@@ -44,6 +44,7 @@ export interface Task {
     recurrence_count: number;
     recurrence_next_at: string | null;
     completed_at: string | null;
+    updated_at?: string | null;
     actual_minutes: number;
     assignee: TaskAssignee | null;
     creator: TaskAssignee | null;

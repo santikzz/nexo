@@ -18,6 +18,8 @@ class ImageOptimizer
 
     private const QUALITY = 80;
 
+    private const JPEG_QUALITY = 90;
+
     // one rule set for every image upload endpoint. mimes sniffs the file
     // contents, the client extension and content type are never trusted.
     public static function rules(): array
@@ -39,6 +41,36 @@ class ImageOptimizer
      * @param  'cover'|'fit'  $mode
      */
     public static function toWebp(string $path, string $mode, int $width, int $height): ?string
+    {
+        $canvas = self::render($path, $mode, $width, $height, opaque: false);
+
+        if (! $canvas) {
+            return null;
+        }
+
+        ob_start();
+        imagewebp($canvas, null, self::QUALITY);
+
+        return ob_get_clean() ?: null;
+    }
+
+    // same sizing as toWebp, as a jpeg on white: instagram only takes jpeg images
+    public static function toJpeg(string $path, string $mode, int $width, int $height): ?string
+    {
+        $canvas = self::render($path, $mode, $width, $height, opaque: true);
+
+        if (! $canvas) {
+            return null;
+        }
+
+        ob_start();
+        imagejpeg($canvas, null, self::JPEG_QUALITY);
+
+        return ob_get_clean() ?: null;
+    }
+
+    /** @param  'cover'|'fit'  $mode */
+    private static function render(string $path, string $mode, int $width, int $height, bool $opaque): ?GdImage
     {
         $source = self::decode($path);
 
@@ -62,18 +94,23 @@ class ImageOptimizer
         $targetHeight = max(1, (int) round($cropHeight * $scale));
 
         $canvas = imagecreatetruecolor($targetWidth, $targetHeight);
-        imagealphablending($canvas, false);
-        imagesavealpha($canvas, true);
+
+        if ($opaque) {
+            // transparent pixels land on white instead of black
+            imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
+            imagealphablending($canvas, true);
+        } else {
+            imagealphablending($canvas, false);
+            imagesavealpha($canvas, true);
+        }
+
         imagecopyresampled(
             $canvas, $source,
             0, 0, intdiv($sourceWidth - $cropWidth, 2), intdiv($sourceHeight - $cropHeight, 2),
             $targetWidth, $targetHeight, $cropWidth, $cropHeight,
         );
 
-        ob_start();
-        imagewebp($canvas, null, self::QUALITY);
-
-        return ob_get_clean() ?: null;
+        return $canvas;
     }
 
     // the header check runs before the decode: a bitmap costs about four bytes a

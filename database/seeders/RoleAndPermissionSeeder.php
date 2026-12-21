@@ -16,9 +16,10 @@ class RoleAndPermissionSeeder extends Seeder
         // reset cached roles and permissions
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        Role::create(['name' => 'admin']);
-        Role::create(['name' => 'member']);
-        Role::create(['name' => 'guest']);
+        // findOrCreate keeps the seeder safe to run again on a seeded database
+        foreach (['admin', 'member', 'guest'] as $name) {
+            Role::findOrCreate($name, 'web');
+        }
 
     }
 }
