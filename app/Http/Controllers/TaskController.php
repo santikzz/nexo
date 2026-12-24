@@ -6,13 +6,17 @@ use App\Enums\Permission;
 use App\Enums\ProjectPermission;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
+use App\Mail\NoticeEmail;
 use App\Models\Project;
 use App\Models\Tag;
 use App\Models\Task;
 use App\Models\TaskColumn;
 use App\Models\TimeEntry;
+use App\Models\User;
 use App\Support\RichText;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -50,6 +54,8 @@ class TaskController extends Controller
                 'recurring_children_count' => (int) $task->recurring_children_count,
             ]);
 
+        $canManage = $project->allows($request->user(), ProjectPermission::TasksManage);
+
         return Inertia::render('dashboard/projects/tasks/index', [
             'project' => ['uuid' => $project->uuid, 'name' => $project->name],
             // 'tasks'        => Inertia::defer(fn() => $tasks ),
@@ -60,7 +66,11 @@ class TaskController extends Controller
             'assignableUsers' => $this->assignableUsers($project),
             'tags' => Tag::orderBy('name')->get(['id', 'name', 'color']),
             'showArchived' => $showArchived,
-            'canManage' => $project->allows($request->user(), ProjectPermission::TasksManage),
+            'canManage' => $canManage,
+            // who "notify client" emails: project members outside the team
+            'clients' => $canManage
+                ? $project->clientsOutside(ProjectPermission::TasksManage)->map(fn (User $client) => ['id' => $client->id, 'name' => $client->name])
+                : [],
             'canEditColumns' => $request->user()->can('update', $project),
         ]);
     }
@@ -215,6 +225,27 @@ class TaskController extends Controller
      * (or a status, for older clients) and the ordered task uuids; sets each
      * task's column, status and position.
      */
+    /**
+     * Email the project's clients that some work is ready for them to check.
+     */
+    public function notifyClients(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorizeProject($project);
+
+        $data = $request->validate(['message' => ['required', 'string', 'max:2000']]);
+
+        $clients = $project->clientsOutside(ProjectPermission::TasksManage);
+        if ($clients->isEmpty()) {
+            return back()->with('error', 'tasks.client_none');
+        }
+
+        foreach ($clients as $client) {
+            Mail::to($client->email)->queue(new NoticeEmail('Novedades del proyecto', $project->name, $request->user()->name, $data['message']));
+        }
+
+        return back()->with('success', 'tasks.client_notified');
+    }
+
     public function reorder(Request $request, Project $project)
     {
         $this->authorizeProject($project);
@@ -380,6 +411,7 @@ class TaskController extends Controller
             'recurrence_count' => $task->recurrence_count,
             'recurrence_next_at' => $task->recurrence_next_at,
             'completed_at' => $task->completed_at,
+            'updated_at' => $task->updated_at,
             'actual_minutes' => (int) ($task->actual_minutes ?? 0),
             'assignee' => $task->assignee ? [
                 'id' => $task->assignee->id,

@@ -17,8 +17,11 @@ use App\Http\Controllers\GoalMeasurementController;
 use App\Http\Controllers\GoogleCalendarController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\IssueController;
+use App\Http\Controllers\LinkedInConnectionController;
 use App\Http\Controllers\LinkPreviewController;
+use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\MediaUploadController;
+use App\Http\Controllers\MetaConnectionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PreferenceController;
@@ -27,6 +30,7 @@ use App\Http\Controllers\PromptController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SocialPublicationController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TaskColumnController;
 use App\Http\Controllers\TaskController;
@@ -192,6 +196,7 @@ Route::prefix('dashboard')->middleware(['auth', 'verified'])->group(function () 
     // tasks (project permissions tasks.view / tasks.manage; enforced in TaskController/TaskPolicy)
     Route::scopeBindings()->group(function () {
         Route::get('projects/{project}/tasks', [TaskController::class, 'index'])->name('projects.tasks.index');
+        Route::post('projects/{project}/tasks/notify-clients', [TaskController::class, 'notifyClients'])->middleware('throttle:10,1')->name('projects.tasks.clients.notify');
         Route::post('projects/{project}/tasks/reorder', [TaskController::class, 'reorder'])->name('projects.tasks.reorder');
         Route::post('projects/{project}/tasks/bulk-delete', [TaskController::class, 'bulkDestroy'])->name('projects.tasks.bulk-delete');
         Route::post('projects/{project}/tasks/bulk-archive', [TaskController::class, 'bulkArchive'])->name('projects.tasks.bulk-archive');
@@ -215,6 +220,34 @@ Route::prefix('dashboard')->middleware(['auth', 'verified'])->group(function () 
         Route::delete('projects/{project}/goals/{goal}', [GoalController::class, 'destroy'])->name('projects.goals.destroy');
         Route::post('projects/{project}/goals/{goal}/measurements', [GoalMeasurementController::class, 'store'])
             ->name('projects.goals.measurements.store');
+    });
+
+    // project marketing: brand profile and the social accounts the project reads
+    // (project permissions marketing.view / marketing.manage).
+    Route::get('projects/{project}/marketing', [MarketingController::class, 'index'])->name('projects.marketing.index');
+    Route::put('projects/{project}/marketing/profile', [MarketingController::class, 'updateProfile'])->name('projects.marketing.profile.update');
+    Route::post('projects/{project}/marketing/accounts', [MarketingController::class, 'attachAccount'])->name('projects.marketing.accounts.attach');
+    Route::delete('projects/{project}/marketing/accounts/{account}', [MarketingController::class, 'detachAccount'])->name('projects.marketing.accounts.detach');
+    Route::get('projects/{project}/marketing/linkedin/connect', [LinkedInConnectionController::class, 'connect'])->name('projects.marketing.linkedin.connect');
+    Route::post('projects/{project}/marketing/sync', [MarketingController::class, 'sync'])->name('projects.marketing.sync');
+
+    // social publications: compose, schedule, approve (SocialPublicationController checks
+    // marketing.manage / marketing.approve). create before {publication} so it never binds.
+    Route::post('projects/{project}/marketing/media', [SocialPublicationController::class, 'upload'])->name('projects.marketing.media.upload');
+    Route::post('projects/{project}/marketing/notify-clients', [SocialPublicationController::class, 'notifyClients'])->middleware('throttle:10,1')->name('projects.marketing.clients.notify');
+    Route::get('projects/{project}/marketing/publications/create', [SocialPublicationController::class, 'create'])->name('projects.marketing.publications.create');
+    Route::post('projects/{project}/marketing/publications', [SocialPublicationController::class, 'store'])->name('projects.marketing.publications.store');
+    Route::get('projects/{project}/marketing/publications/{publication}/edit', [SocialPublicationController::class, 'edit'])->name('projects.marketing.publications.edit');
+    Route::put('projects/{project}/marketing/publications/{publication}', [SocialPublicationController::class, 'update'])->name('projects.marketing.publications.update');
+    Route::delete('projects/{project}/marketing/publications/{publication}', [SocialPublicationController::class, 'destroy'])->name('projects.marketing.publications.destroy');
+    Route::post('projects/{project}/marketing/publications/{publication}/approve', [SocialPublicationController::class, 'approve'])->name('projects.marketing.publications.approve');
+    Route::post('projects/{project}/marketing/publications/{publication}/reject', [SocialPublicationController::class, 'reject'])->name('projects.marketing.publications.reject');
+    Route::post('projects/{project}/marketing/publications/{publication}/retry', [SocialPublicationController::class, 'retry'])->name('projects.marketing.publications.retry');
+
+    // agency-wide meta connection (callback lives in routes/web.php at a fixed path)
+    Route::middleware('can:admin.settings')->group(function () {
+        Route::get('marketing/meta/connect', [MetaConnectionController::class, 'connect'])->name('marketing.meta.connect');
+        Route::delete('marketing/meta/{connection}', [MetaConnectionController::class, 'disconnect'])->name('marketing.meta.disconnect');
     });
 
     // timesheet: the viewer's own worked hours (feature permission timesheet.view).

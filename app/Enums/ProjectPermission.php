@@ -20,6 +20,9 @@ enum ProjectPermission: string
     case IssuesInternal = 'issues.internal';
     case DocumentsView = 'documents.view';
     case DocumentsCreate = 'documents.create';
+    case MarketingView = 'marketing.view';
+    case MarketingManage = 'marketing.manage';
+    case MarketingApprove = 'marketing.approve';
 
     /** @return list<string> */
     public static function values(): array
@@ -37,6 +40,8 @@ enum ProjectPermission: string
                 self::IssuesCreate->value,
                 self::DocumentsView->value,
                 self::DocumentsCreate->value,
+                // clients approve the posts of their project before they go out
+                self::MarketingApprove->value,
             ],
             default => [],
         };

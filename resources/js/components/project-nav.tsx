@@ -22,6 +22,7 @@ export function projectTabs(project: NavProject, canInvoice: boolean): ProjectTa
         ...(can('goals.view') ? [{ title: t('dashboard:goals'), href: `${base}/goals` }] : []),
         ...(can('issues.view') ? [{ title: t('dashboard:issues'), href: `${base}/issues`, count: project.openIssues }] : []),
         ...(can('documents.view') ? [{ title: t('dashboard:documents'), href: `${base}/documents` }] : []),
+        ...(can('marketing.view') || can('marketing.approve') ? [{ title: t('dashboard:marketing'), href: `${base}/marketing` }] : []),
         ...(canInvoice ? [{ title: t('dashboard:invoices'), href: `${base}/invoices` }] : []),
         { title: t('projects:details_tab'), href: base },
     ];

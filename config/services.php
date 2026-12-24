@@ -50,6 +50,24 @@ return [
         'calendar_redirect' => env('GOOGLE_CALENDAR_REDIRECT_URI'),
     ],
 
+    // meta (facebook login for business): reads instagram/facebook insights for marketing
+    'meta' => [
+        'client_id' => env('META_APP_ID'),
+        'client_secret' => env('META_APP_SECRET'),
+        'config_id' => env('META_CONFIG_ID'),
+        'redirect' => env('META_REDIRECT_URI'),
+        'graph_version' => env('META_GRAPH_VERSION', 'v23.0'),
+    ],
+
+    // linkedin app with "sign in with linkedin using openid connect" + "share on linkedin":
+    // posts to member profiles. the version is the monthly LinkedIn-Version header (YYYYMM)
+    'linkedin' => [
+        'client_id' => env('LINKEDIN_CLIENT_ID'),
+        'client_secret' => env('LINKEDIN_CLIENT_SECRET'),
+        'redirect' => env('LINKEDIN_REDIRECT_URI'),
+        'version' => env('LINKEDIN_API_VERSION', '202511'),
+    ],
+
     // the organization's telegram bot for notifications. off until all three are set
     'telegram' => [
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),

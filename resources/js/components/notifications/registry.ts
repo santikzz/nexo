@@ -2,6 +2,8 @@ import { DefaultNotification } from './items/default-notification';
 import { EventReminderNotification } from './items/event-reminder-notification';
 import { IssueCommentNotification } from './items/issue-comment-notification';
 import { IssueNotification } from './items/issue-notification';
+import { LinkedInExpiringNotification } from './items/linkedin-expiring-notification';
+import { SocialPublicationNotification } from './items/social-publication-notification';
 import { TaskNotification } from './items/task-notification';
 import { NotificationProps } from './types';
 
@@ -12,6 +14,8 @@ export const notificationRegistry: Record<string, React.FC<NotificationProps>> =
     'issue-comment-notification': IssueCommentNotification,
     'event-reminder': EventReminderNotification,
     'task-notification': TaskNotification,
+    'social-publication': SocialPublicationNotification,
+    'linkedin-expiring': LinkedInExpiringNotification,
 };
 
 export function resolveNotificationComponent(slug: string): React.FC<NotificationProps> {
