@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             // TimesheetSnapshotSeeder::class,
             // InvoiceSeeder::class,
             SettingsSeeder::class,
+            FormTemplateSeeder::class,
         ]);
 
     }

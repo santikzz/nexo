@@ -29,7 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         // telegram proves itself with a secret header (TelegramWebhookController)
-        $middleware->validateCsrfTokens(except: ['telegram/webhook']);
+        // the forms clients fill in have no session: the secret token of the link is the key
+        $middleware->validateCsrfTokens(except: ['telegram/webhook', 'f/*']);
 
         // tls ends at the proxy. trust only its scheme header, so request urls (like the
         // intended url after login) keep https. client ip headers stay untrusted.

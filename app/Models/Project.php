@@ -71,6 +71,8 @@ class Project extends Model
                 self::forgetAccess($userId);
             }
             $project->deleteAllMedia();
+            // one by one, so each form removes its files
+            $project->clientForms()->get()->each->delete();
             // publications go with the project by cascade, their files do not
             Storage::disk(mediaDisk())->deleteDirectory(SocialPublication::mediaDirFor($project));
         });
@@ -128,6 +130,11 @@ class Project extends Model
     public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);
+    }
+
+    public function clientForms(): HasMany
+    {
+        return $this->hasMany(ClientForm::class);
     }
 
     public function socialPublications(): HasMany

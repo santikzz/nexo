@@ -1,5 +1,6 @@
 import { DefaultNotification } from './items/default-notification';
 import { EventReminderNotification } from './items/event-reminder-notification';
+import { FormSubmittedNotification } from './items/form-submitted-notification';
 import { IssueCommentNotification } from './items/issue-comment-notification';
 import { IssueNotification } from './items/issue-notification';
 import { LinkedInExpiringNotification } from './items/linkedin-expiring-notification';
@@ -16,6 +17,7 @@ export const notificationRegistry: Record<string, React.FC<NotificationProps>> =
     'task-notification': TaskNotification,
     'social-publication': SocialPublicationNotification,
     'linkedin-expiring': LinkedInExpiringNotification,
+    'form-submitted': FormSubmittedNotification,
 };
 
 export function resolveNotificationComponent(slug: string): React.FC<NotificationProps> {

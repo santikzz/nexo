@@ -17,6 +17,7 @@ enum Permission: string
     case TodoUse = 'todo.use';
     case VaultUse = 'vault.use';
     case DocumentsUse = 'documents.use';
+    case FormsUse = 'forms.use';
     case ApiUse = 'api.use';
 
     case AdminUsers = 'admin.users';
@@ -48,12 +49,12 @@ enum Permission: string
         ));
     }
 
-    // what a client may hold: no administration, and no api tokens, so an agent
-    // never acts with a client's access
+    // what a client may hold: no administration, no forms (they hold what other
+    // clients answered), and no api tokens, so an agent never acts with a client's access
     /** @return list<string> */
     public static function clientValues(): array
     {
-        return array_values(array_diff(self::featureValues(), [self::ApiUse->value]));
+        return array_values(array_diff(self::featureValues(), [self::FormsUse->value, self::ApiUse->value]));
     }
 
     // built-in bundle of a role whose roles.feature_permissions is null
